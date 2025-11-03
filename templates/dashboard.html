@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - Enhanced Fake Job Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> Enhanced Fake Job Detection
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link active" href="/dashboard">Analytics</a>
+                <a class="nav-link" href="/review-queue">Review Queue</a>
+                <a class="nav-link" href="/">Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2><i class="fas fa-chart-line"></i> Analytics Dashboard</h2>
+        
+        <!-- Key Metrics -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ stats_7d.total_predictions or 0 }}</h3>
+                    <p class="mb-0">Total Predictions (7d)</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ "%.1f"|format((stats_7d.fraud_rate or 0) * 100) }}%</h3>
+                    <p class="mb-0">Fraud Rate (7d)</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ "%.1f"|format(stats_7d.avg_confidence or 0) }}</h3>
+                    <p class="mb-0">Avg Confidence (7d)</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ stats_7d.review_queue_size or 0 }}</h3>
+                    <p class="mb-0">Pending Reviews</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row">
+            <!-- Daily Trends Chart -->
+            <div class="col-lg-8">
+                <div class="metric-card">
+                    <h5><i class="fas fa-chart-area"></i> Daily Trends (Last 30 Days)</h5>
+                    <div class="chart-container">
+                        <canvas id="dailyTrendsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Risk Distribution Chart -->
+            <div class="col-lg-4">
+                <div class="metric-card">
+                    <h5><i class="fas fa-chart-pie"></i> Risk Level Distribution</h5>
+                    <div class="chart-container">
+                        <canvas id="riskDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Charts Row -->
+        <div class="row">
+            <!-- Domain Legitimacy Chart -->
+            <div class="col-lg-6">
+                <div class="metric-card">
+                    <h5><i class="fas fa-globe"></i> Domain Legitimacy Distribution</h5>
+                    <div class="chart-container">
+                        <canvas id="domainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Metrics -->
+            <div class="col-lg-6">
+                <div class="metric-card">
+                    <h5><i class="fas fa-tachometer-alt"></i> Performance Metrics</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center p-3">
+                                <h4 class="text-primary">{{ "%.2f"|format(stats_7d.avg_processing_time or 0) }} ms</h4>
+                                <p class="mb-0">Avg Processing Time (7d)</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3">
+                                <h4 class="text-success">{{ "%.1f"|format((stats_30d.fraud_rate or 0) * 100) }}%</h4>
+                                <p class="mb-0">Fraud Rate (30d)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center p-3">
+                                <h4 class="text-info">{{ stats_30d.total_predictions or 0 }}</h4>
+                                <p class="mb-0">Total Predictions (30d)</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3">
+                                <h4 class="text-warning">{{ "%.1f"|format(stats_30d.avg_confidence or 0) }}</h4>
+                                <p class="mb-0">Avg Confidence (30d)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Queue Summary -->
+        <div class="row">
+            <div class="col-12">
+                <div class="metric-card">
+                    <h5><i class="fas fa-clock"></i> Review Queue Summary</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Company</th>
+                                    <th>Fraud Probability</th>
+                                    <th>Risk Score</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if review_queue and not review_queue.empty %}
+                                    {% for _, review in review_queue.head(10).iterrows() %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ review.title[:60] }}{% if review.title|length > 60 %}...{% endif %}</strong>
+                                        </td>
+                                        <td>{{ review.company[:40] }}{% if review.company|length > 40 %}...{% endif %}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if review.fraud_probability > 0.7 else 'warning' if review.fraud_probability > 0.4 else 'success' }}">
+                                                {{ "%.1f"|format(review.fraud_probability * 100) }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if review.risk_score > 70 else 'warning' if review.risk_score > 40 else 'success' }}">
+                                                {{ review.risk_score }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if review.priority == 'HIGH' else 'warning' if review.priority == 'MEDIUM' else 'success' }}">
+                                                {{ review.priority }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-warning">{{ review.status }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">No pending reviews</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if review_queue and not review_queue.empty and review_queue|length > 10 %}
+                    <div class="text-center mt-3">
+                        <a href="/review-queue" class="btn btn-outline-primary">View All Reviews</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Export and Actions -->
+        <div class="row">
+            <div class="col-12">
+                <div class="metric-card">
+                    <h5><i class="fas fa-download"></i> Data Export & Actions</h5>
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-success" onclick="exportLogs(7)">
+                            <i class="fas fa-download"></i> Export Last 7 Days
+                        </button>
+                        <button class="btn btn-info" onclick="exportLogs(30)">
+                            <i class="fas fa-download"></i> Export Last 30 Days
+                        </button>
+                        <button class="btn btn-warning" onclick="exportLogs()">
+                            <i class="fas fa-download"></i> Export All Data
+                        </button>
+                        <button class="btn btn-primary" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt"></i> Refresh Dashboard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Chart data from Flask
+        const dailyStats = {{ daily_stats | tojson }};
+        const riskDistribution = {{ risk_distribution | tojson }};
+        const domainDistribution = {{ domain_distribution | tojson }};
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+        });
+
+        function initializeCharts() {
+            // Daily Trends Chart
+            if (dailyStats.length > 0) {
+                const ctx = document.getElementById('dailyTrendsChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: dailyStats.map(item => item.timestamp),
+                        datasets: [{
+                            label: 'Fraud Probability',
+                            data: dailyStats.map(item => item.fraud_probability * 100),
+                            borderColor: '#dc3545',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            yAxisID: 'y'
+                        }, {
+                            label: 'Confidence Score',
+                            data: dailyStats.map(item => item.confidence_score * 100),
+                            borderColor: '#007bff',
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            yAxisID: 'y'
+                        }, {
+                            label: 'Risk Score',
+                            data: dailyStats.map(item => item.risk_score),
+                            borderColor: '#ffc107',
+                            backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                            yAxisID: 'y1'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                min: 0,
+                                max: 100
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                min: 0,
+                                max: 100,
+                                grid: {
+                                    drawOnChartArea: false,
+                                },
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Risk Distribution Chart
+            if (Object.keys(riskDistribution).length > 0) {
+                const ctx = document.getElementById('riskDistributionChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(riskDistribution),
+                        datasets: [{
+                            data: Object.values(riskDistribution),
+                            backgroundColor: [
+                                '#dc3545', '#fd7e14', '#ffc107', '#28a745', '#17a2b8'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Domain Distribution Chart
+            if (Object.keys(domainDistribution).length > 0) {
+                const ctx = document.getElementById('domainChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(domainDistribution),
+                        datasets: [{
+                            data: Object.values(domainDistribution),
+                            backgroundColor: [
+                                '#28a745', '#dc3545', '#ffc107', '#6c757d'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function exportLogs(days) {
+            try {
+                const response = await fetch(`/export-logs?days=${days || ''}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`Logs exported successfully to: ${result.file_path}`);
+                } else {
+                    alert('Export failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('Export failed: ' + error.message);
+            }
+        }
+
+        function refreshDashboard() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

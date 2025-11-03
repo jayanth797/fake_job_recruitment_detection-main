@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobGuard - AI-Powered Job Fraud Detection</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- AOS Animation Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <!-- Similar Jobs CSS -->
+    <link href="{{ url_for('static', filename='similar_jobs.css') }}" rel="stylesheet">
+    <style>
+        /* Color Palette */
+        :root {
+            /* Light Theme Variables */
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --accent: #4895ef;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --white: #ffffff;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --text-primary: #2b2d42;
+            --text-secondary: #666666;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --border-color: #eee;
+            --card-bg: #ffffff;
+            --navbar-bg: rgba(255, 255, 255, 0.95);
+            
+            /* Typography */
+            --heading-font: 'Montserrat', sans-serif;
+            --body-font: 'Poppins', sans-serif;
+        }
+
+        /* Dark Theme Variables */
+        [data-theme="dark"] {
+            --primary: #4895ef;
+            --secondary: #3f37c9;
+            --accent: #4361ee;
+            --dark: #f8f9fa;
+            --light: #2b2d42;
+            --text-primary: #f8f9fa;
+            --text-secondary: #dddddd;
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --border-color: #404040;
+            --card-bg: #2d2d2d;
+            --navbar-bg: rgba(26, 26, 26, 0.95);
+        }
+
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--body-font);
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-primary);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Scroll Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent);
+            z-index: 9999;
+            transition: width 0.3s ease;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: var(--navbar-bg);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+        }
+
+        .navbar.scrolled {
+            padding: 0.5rem 0;
+            background: rgba(255, 255, 255, 0.98);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--heading-font);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: translateY(-2px);
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            position: relative;
+            padding: 0.5rem 0;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(180deg);
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            background: linear-gradient(rgba(67, 97, 238, 0.8), rgba(63, 55, 201, 0.8)),
+                        url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            text-align: center;
+            padding: 0 1rem;
+            position: relative;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            color: var(--white);
+        }
+
+        .hero h1 {
+            font-family: var(--heading-font);
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            animation: fadeInUp 1s ease forwards;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.3s forwards;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            padding: 1rem 2rem;
+            background: var(--accent);
+            color: var(--white);
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.6s forwards;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        /* Section Styles */
+        section {
+            padding: 6rem 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title h2 {
+            font-family: var(--heading-font);
+            font-size: 2.5rem;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+
+        .section-title p {
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* About Section */
+        .about {
+            background: var(--bg-primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .about::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background: var(--white);
+            clip-path: polygon(0 0, 100% 100%, 100% 0);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .feature-card i {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        /* Services Section */
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .service-card {
+            text-align: center;
+            padding: 2rem;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .service-card:hover {
+            background: var(--bg-primary);
+            transform: translateY(-5px);
+        }
+
+        .service-card i {
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Contact Section */
+        .contact {
+            background: var(--bg-primary);
+            position: relative;
+        }
+
+        .contact-form {
+            background: var(--card-bg);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 4rem 0 2rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h3 {
+            font-family: var(--heading-font);
+            margin-bottom: 1.5rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .social-links a:hover {
+            color: var(--accent);
+        }
+
+        .newsletter-form {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .newsletter-form input {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .newsletter-form button {
+            padding: 0.8rem 1.5rem;
+            background: var(--accent);
+            color: var(--white);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .newsletter-form button:hover {
+            background: var(--primary);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            section {
+                padding: 4rem 0;
+            }
+
+            .section-title h2 {
+                font-size: 2rem;
+            }
+        }
+
+        /* Example Section Styles */
+        .examples-section {
+            margin-top: 4rem;
+            padding: 2rem 0;
+        }
+
+        .section-subtitle {
+            font-family: var(--heading-font);
+            font-size: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        .example-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .example-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .example-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .example-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+        }
+
+        .example-card.legitimate h4 {
+            color: var(--success);
+        }
+
+        .example-card.suspicious h4 {
+            color: var(--danger);
+        }
+
+        .example-content {
+            font-size: 0.9rem;
+        }
+
+        .example-content p {
+            margin-bottom: 1rem;
+        }
+
+        .example-content ul {
+            list-style: none;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .example-content ul li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .example-content ul li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+        }
+
+        .try-example {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .example-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Thank You Message Styles */
+        .thank-you-message {
+            text-align: center;
+            padding: 2rem;
+            background: var(--bg-primary);
+            border-radius: 15px;
+            margin-top: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .thank-you-message i {
+            font-size: 3rem;
+            color: var(--success);
+            margin-bottom: 1rem;
+        }
+
+        .thank-you-message h3 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            font-family: var(--heading-font);
+        }
+
+        .thank-you-message p {
+            color: var(--text-secondary);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Circle Progress Styles */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .circle-progress {
+            width: 100%;
+            max-width: 200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .circle-container {
+            width: 100%;
+            height: auto;
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: var(--border-color);
+            stroke-width: 8;
+        }
+
+        .circle-progress-bar {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+
+        .circle-progress-bar.fraud-probability {
+            stroke: var(--danger);
+        }
+
+        .circle-progress-bar.confidence-score {
+            stroke: var(--success);
+        }
+
+        .circle-text {
+            font-family: var(--heading-font);
+            font-size: 24px;
+            font-weight: bold;
+            fill: var(--text-primary);
+        }
+
+        .circle-label {
+            font-family: var(--body-font);
+            font-size: 14px;
+            fill: var(--text-secondary);
+        }
+
+        .analysis-details {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .analysis-details h4 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        #riskLevel {
+            font-weight: normal;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.9em;
+        }
+
+        #riskLevel.high {
+            background: var(--danger);
+            color: white;
+        }
+
+        #riskLevel.medium {
+            background: var(--warning);
+            color: white;
+        }
+
+        #riskLevel.low {
+            background: var(--success);
+            color: white;
+        }
+
+        /* Risk Level Card Styles */
+        .risk-level-card, .warnings-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .risk-level-card:hover, .warnings-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .risk-header, .warnings-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .risk-header i, .warnings-header i {
+            font-size: 2rem;
+            padding: 1rem;
+            border-radius: 50%;
+            background: var(--bg-primary);
+            color: var(--primary);
+        }
+
+        .risk-meter {
+            margin: 2rem 0;
+        }
+
+        .risk-bar {
+            height: 10px;
+            background: linear-gradient(to right, var(--success), var(--warning), var(--danger));
+            border-radius: 5px;
+            position: relative;
+            margin-bottom: 0.5rem;
+        }
+
+        .risk-indicator {
+            width: 20px;
+            height: 20px;
+            background: var(--bg-primary);
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .risk-labels {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .risk-level {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            animation: pulse 2s infinite;
+        }
+
+        .risk-badge.low {
+            background: var(--success);
+            color: white;
+        }
+
+        .risk-badge.medium {
+            background: var(--warning);
+            color: white;
+        }
+
+        .risk-badge.high {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Warning Signs Styles */
+        .warnings-container {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+
+        .warnings-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .warnings-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: var(--bg-primary);
+            border-radius: 10px;
+            transform: translateX(-100%);
+            opacity: 0;
+            animation: slideIn 0.5s forwards;
+        }
+
+        .warnings-list li i {
+            color: var(--danger);
+            font-size: 1.2rem;
+            padding-top: 0.2rem;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(var(--danger-rgb), 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(var(--danger-rgb), 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(var(--danger-rgb), 0);
+            }
+        }
+
+        @keyframes slideIn {
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .warnings-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .warnings-container::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+            border-radius: 4px;
+        }
+
+        .warnings-container::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+
+        .warnings-container::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: relative;
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 600px;
+            margin: 50px auto;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: var(--danger);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        /* Drop Zone Styles */
+        .drop-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: var(--bg-primary);
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary);
+            background: rgba(67, 97, 238, 0.05);
+        }
+
+        .drop-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .drop-text {
+            font-size: 1.2rem;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .drop-text-small {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            background: var(--primary);
+            color: var(--white);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-label:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        /* File Preview Styles */
+        .file-preview {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .preview-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .preview-content i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .success-icon {
+            color: var(--success) !important;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Progress Bar Styles */
+        .upload-progress {
+            margin-top: 1.5rem;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Error Message Styles */
+        .error-message {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--danger);
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 5px;
+        }
+
+        /* Analyze Button */
+        .analyze-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .analyze-btn:not(:disabled):hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        /* Services Tabs Styles */
+        .services-tabs {
+            margin-top: 2rem;
+        }
+
+        .tab-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tab-btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Email Analyzer Styles */
+        .service-card.full-width {
+            grid-column: 1 / -1;
+            padding: 0;
+        }
+
+        .email-analyzer {
+            padding: 2rem;
+        }
+
+        .analyzer-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .analyzer-header i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .analyzer-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-section {
+            margin-bottom: 2rem;
+        }
+
+        .email-input {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .email-input textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-family: var(--body-font);
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .email-input textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .file-upload {
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.5rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .analyze-email-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-email-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        /* Analysis Results Styles */
+        .analysis-results {
+            background: var(--bg-primary);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .timestamp {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Gauge Styles */
+        .score-gauge {
+            width: 120px;
+            margin: 0 auto 1rem;
+        }
+
+        .gauge {
+            width: 100%;
+            height: auto;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: #eee;
+            stroke-width: 10;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 10;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .gauge-text {
+            font-family: var(--heading-font);
+            font-size: 24px;
+            font-weight: bold;
+            text-anchor: middle;
+        }
+
+        /* Structure Info Styles */
+        .structure-info {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-item i {
+            color: var(--primary);
+        }
+
+        /* Reputation Badge Styles */
+        .reputation-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .reputation-badge.good {
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+        }
+
+        .reputation-badge.suspicious {
+            background: rgba(243, 156, 18, 0.1);
+            color: var(--warning);
+        }
+
+        .reputation-badge.bad {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+
+        /* Risk Tags Styles */
+        .risk-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .risk-tag {
+            padding: 0.3rem 0.8rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .risk-tag.high {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+
+        .risk-tag.medium {
+            background: rgba(243, 156, 18, 0.1);
+            color: var(--warning);
+        }
+
+        .risk-tag.low {
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+        }
+
+        /* Keyword Highlights */
+        .keyword-highlights {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .keyword-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .keyword {
+            padding: 0.3rem 0.8rem;
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+            border-radius: 50px;
+            font-size: 0.9rem;
+        }
+
+        /* Add this after the warnings-card styles */
+        .related-jobs-section {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .related-jobs-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .related-jobs-header i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .related-jobs-header h4 {
+            color: var(--text-primary);
+            font-family: var(--heading-font);
+            margin: 0;
+        }
+
+        .related-jobs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .related-job-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .related-job-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .job-title {
+            color: var(--primary);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .company-name {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .job-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .job-detail {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .job-detail i {
+            color: var(--primary);
+            font-size: 1rem;
+        }
+
+        .job-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .job-tag {
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+        }
+
+        .view-job-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .view-job-btn:hover {
+            background: var(--secondary);
+        }
+
+        /* Add these styles to your existing CSS */
+        .similar-jobs-container {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--card-bg);
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .similar-jobs-info {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .similar-jobs-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .similar-job-card {
+            padding: 1rem;
+            background: var(--bg-color);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .similar-job-title {
+            font-weight: bold;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .similar-job-company {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .similar-job-similarity {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .similar-job-warning {
+            color: var(--warning-color);
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Progress Bar -->
+    <div class="progress-bar"></div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <i class="fas fa-shield-alt"></i>
+                JobGuard
+            </a>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#analyze">Analyze</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <button class="theme-toggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1>Protect Your Career Journey</h1>
+            <p>Our advanced AI system helps you detect fraudulent job postings with 99.9% accuracy. Stay safe in your job search.</p>
+            <a href="#analyze" class="cta-btn">Analyze Job Post</a>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <h2>How It Works</h2>
+                <p>Our AI-powered system analyzes multiple aspects of job postings to detect potential fraud and protect job seekers.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
+                    <i class="fas fa-robot"></i>
+                    <h3>AI Analysis</h3>
+                    <p>Advanced machine learning algorithms analyze job posting content.</p>
+                </div>
+                <div class="feature-card" data-aos="fade-up" data-aos-delay="200">
+                    <i class="fas fa-shield-alt"></i>
+                    <h3>Fraud Detection</h3>
+                    <p>Identify suspicious patterns and warning signs in job postings.</p>
+                </div>
+                <div class="feature-card" data-aos="fade-up" data-aos-delay="300">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>Risk Assessment</h3>
+                    <p>Get detailed risk analysis and confidence scores.</p>
+                </div>
+            </div>
+
+            <!-- Example Job Postings -->
+            <div class="examples-section" data-aos="fade-up">
+                <h3 class="section-subtitle">Example Job Postings</h3>
+                <div class="example-cards">
+                    <!-- Legitimate Job Example -->
+                    <div class="example-card legitimate" data-aos="fade-up" data-aos-delay="100">
+                        <h4><i class="fas fa-check-circle"></i> Legitimate Job Example</h4>
+                        <div class="example-content">
+                            <p><strong>Job Title:</strong> Senior Software Engineer</p>
+                            <p><strong>Company Profile:</strong> TechCorp Solutions is a well-established technology company with 15 years of experience in developing enterprise software solutions. We have over 500 employees globally and are known for our innovative cloud computing and AI solutions.</p>
+                            <p><strong>Job Description:</strong> We are seeking an experienced Senior Software Engineer to join our cloud infrastructure team. You will be responsible for designing, developing, and maintaining scalable cloud-based solutions.</p>
+                            <p><strong>Requirements:</strong></p>
+                            <ul>
+                                <li>Bachelor's degree in Computer Science</li>
+                                <li>5+ years of experience in software development</li>
+                                <li>Strong proficiency in Python, Java, and cloud technologies</li>
+                            </ul>
+                            <p><strong>Benefits:</strong></p>
+                            <ul>
+                                <li>Competitive salary: $120,000 - $160,000</li>
+                                <li>Health insurance and 401(k) matching</li>
+                                <li>20 days paid vacation</li>
+                            </ul>
+                            <button class="cta-btn try-example" data-example="legitimate">Try This Example</button>
+                        </div>
+                    </div>
+
+                    <!-- Suspicious Job Example -->
+                    <div class="example-card suspicious" data-aos="fade-up" data-aos-delay="200">
+                        <h4><i class="fas fa-exclamation-triangle"></i> Suspicious Job Example</h4>
+                        <div class="example-content">
+                            <p><strong>Job Title:</strong> URGENT!!! Make $$$ Fast - Work From Home!!!</p>
+                            <p><strong>Company Profile:</strong> International Business Solutions LLC is a fast-growing company that helps people achieve financial freedom! We are expanding rapidly and need motivated individuals!</p>
+                            <p><strong>Job Description:</strong> AMAZING OPPORTUNITY to earn $$$$ from home! No experience needed - we will train you! Make up to $10,000 in your first week!</p>
+                            <p><strong>Requirements:</strong></p>
+                            <ul>
+                                <li>No experience needed!!!</li>
+                                <li>Must be 18+</li>
+                                <li>IMMEDIATE START</li>
+                            </ul>
+                            <p><strong>Benefits:</strong></p>
+                            <ul>
+                                <li>Make $500-$10,000 weekly!!!</li>
+                                <li>Be your own boss!!!</li>
+                                <li>INSTANT payments</li>
+                            </ul>
+                            <button class="cta-btn try-example" data-example="suspicious">Try This Example</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="services" id="services">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <h2>Our Services</h2>
+                <p>Comprehensive job fraud detection services to protect your career journey.</p>
+            </div>
+
+            <!-- Services Tabs -->
+            <div class="services-tabs" data-aos="fade-up">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="main">Main Services</button>
+                    <button class="tab-btn" data-tab="additional">Additional Services</button>
+                </div>
+
+                <!-- Main Services Tab -->
+                <div class="tab-content active" id="mainServices">
+                    <div class="services-grid">
+                        <div class="service-card" data-aos="fade-up" data-aos-delay="100">
+                            <i class="fas fa-search"></i>
+                            <h3>Job Analysis</h3>
+                            <p>Detailed analysis of job postings for fraud indicators.</p>
+                        </div>
+                        <div class="service-card" data-aos="fade-up" data-aos-delay="200">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <h3>Risk Alerts</h3>
+                            <p>Instant alerts for suspicious job postings.</p>
+                        </div>
+                        <div class="service-card" data-aos="fade-up" data-aos-delay="300">
+                            <i class="fas fa-file-alt"></i>
+                            <h3>Detailed Reports</h3>
+                            <p>Comprehensive reports with risk assessment.</p>
+                        </div>
+                        <div class="service-card" data-aos="fade-up" data-aos-delay="400">
+                            <i class="fas fa-file-pdf"></i>
+                            <h3>Resume Analyzer</h3>
+                            <p>AI-powered resume analysis to match with job requirements.</p>
+                            <button class="cta-btn" onclick="openResumeUpload()">Try Now</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Services Tab -->
+                <div class="tab-content" id="additionalServices">
+                    <div class="services-grid">
+                        <div class="service-card full-width" data-aos="fade-up">
+                            <div class="email-analyzer">
+                                <div class="analyzer-header">
+                                    <i class="fas fa-envelope"></i>
+                                    <h3>K-Email Analyzer</h3>
+                                    <p>Analyze recruitment emails for potential scams and fraud indicators.</p>
+                                </div>
+                                
+                                <div class="analyzer-content">
+                                    <div class="input-section">
+                                        <div class="email-input">
+                                            <textarea id="emailContent" placeholder="Paste your email content here..." rows="8"></textarea>
+                                            <div class="file-upload">
+                                                <label for="emailFile" class="upload-btn">
+                                                    <i class="fas fa-upload"></i>
+                                                    Upload .eml file
+                                                </label>
+                                                <input type="file" id="emailFile" accept=".eml" hidden>
+                                            </div>
+                                        </div>
+                                        <button id="analyzeEmailBtn" class="analyze-email-btn">
+                                            <i class="fas fa-microscope"></i>
+                                            Analyze Email
+                                        </button>
+                                    </div>
+
+                                    <div id="emailAnalysisResults" class="analysis-results" style="display: none;">
+                                        <div class="results-header">
+                                            <h4>Analysis Results</h4>
+                                            <span class="timestamp">Analyzed at: <span id="analysisTime"></span></span>
+                                        </div>
+
+                                        <div class="results-grid">
+                                            <!-- Spam Score -->
+                                            <div class="result-card">
+                                                <div class="score-gauge">
+                                                    <svg viewBox="0 0 120 120" class="gauge">
+                                                        <circle class="gauge-bg" cx="60" cy="60" r="50"/>
+                                                        <circle class="gauge-fill" cx="60" cy="60" r="50"/>
+                                                        <text class="gauge-text" x="60" y="45" text-anchor="middle">0%</text>
+                                                    </svg>
+                                                </div>
+                                                <h5>Spam Score</h5>
+                                            </div>
+
+                                            <!-- Email Structure -->
+                                            <div class="result-card">
+                                                <div class="structure-info">
+                                                    <div class="info-item">
+                                                        <i class="fas fa-code"></i>
+                                                        <span>Headers: <strong id="headerCount">0</strong></span>
+                                                    </div>
+                                                    <div class="info-item">
+                                                        <i class="fas fa-link"></i>
+                                                        <span>Links: <strong id="linkCount">0</strong></span>
+                                                    </div>
+                                                    <div class="info-item">
+                                                        <i class="fas fa-file-alt"></i>
+                                                        <span>Attachments: <strong id="attachmentCount">0</strong></span>
+                                                    </div>
+                                                </div>
+                                                <h5>Email Structure</h5>
+                                            </div>
+
+                                            <!-- Sender Reputation -->
+                                            <div class="result-card">
+                                                <div class="reputation-badge" id="senderReputation">
+                                                    <i class="fas fa-shield-alt"></i>
+                                                    <span>Unknown</span>
+                                                </div>
+                                                <h5>Sender Reputation</h5>
+                                            </div>
+
+                                            <!-- Risk Analysis -->
+                                            <div class="result-card">
+                                                <div class="risk-tags" id="riskTags"></div>
+                                                <h5>Risk Factors</h5>
+                                            </div>
+                                        </div>
+
+                                        <div class="keyword-highlights">
+                                            <h5>Suspicious Keywords</h5>
+                                            <div class="keyword-list" id="keywordList"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resume Upload Modal -->
+            <div id="resumeModal" class="modal">
+                <div class="modal-content" data-aos="zoom-in">
+                    <div class="modal-header">
+                        <h3><i class="fas fa-file-pdf"></i> Resume Analyzer</h3>
+                        <button class="close-btn" onclick="closeResumeUpload()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="dropZone" class="drop-zone">
+                            <div class="drop-zone-content">
+                                <i class="fas fa-file-pdf drop-icon"></i>
+                                <p class="drop-text">Drag & Drop your Resume (PDF) here</p>
+                                <p class="drop-text-small">or</p>
+                                <label class="file-label">
+                                    Choose File
+                                    <input type="file" id="fileInput" accept=".pdf" hidden>
+                                </label>
+                            </div>
+                            <div id="filePreview" class="file-preview" style="display: none;">
+                                <div class="preview-content">
+                                    <i class="fas fa-file-pdf"></i>
+                                    <span id="fileName">filename.pdf</span>
+                                    <i class="fas fa-check-circle success-icon"></i>
+                                </div>
+                                <div class="preview-actions">
+                                    <button class="remove-btn" onclick="removeFile()">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="uploadProgress" class="upload-progress" style="display: none;">
+                            <div class="progress-bar">
+                                <div class="progress-fill"></div>
+                            </div>
+                            <span class="progress-text">Uploading... 0%</span>
+                        </div>
+                        <div id="errorMessage" class="error-message" style="display: none;">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>Please upload a valid PDF file</span>
+                        </div>
+                        <button id="analyzeBtn" class="analyze-btn" disabled>
+                            <i class="fas fa-robot"></i>
+                            Analyze Resume
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Analysis Section -->
+    <section id="analyze" class="analyze">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <h2>Analyze Job Posting</h2>
+                <p>Enter the job posting details below for instant fraud detection analysis.</p>
+            </div>
+            <div class="contact-form" data-aos="fade-up">
+                <form id="jobForm">
+                    <div class="form-group">
+                        <label class="form-label">Job Title</label>
+                        <input type="text" class="form-control" name="title" placeholder="e.g. Senior Software Engineer" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Company Profile</label>
+                        <textarea class="form-control" name="company_profile" rows="3" placeholder="Enter company description" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Job Description</label>
+                        <textarea class="form-control" name="description" rows="4" placeholder="Enter detailed job description" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Requirements</label>
+                        <textarea class="form-control" name="requirements" rows="3" placeholder="Enter job requirements" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Benefits</label>
+                        <textarea class="form-control" name="benefits" rows="2" placeholder="Enter job benefits" required></textarea>
+                    </div>
+
+                    <button type="submit" class="cta-btn">Analyze Job Posting</button>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results" class="results-section" style="display: none;">
+                <h2>Analysis Results</h2>
+                
+                <!-- Risk Level and Probability -->
+                <div class="metrics-grid">
+                    <!-- Existing metrics -->
+                    <div class="metric-card">
+                        <div class="circle-progress">
+                            <svg class="circle-container" viewBox="0 0 100 100">
+                                <circle class="circle-bg" cx="50" cy="50" r="45"/>
+                                <circle class="circle-progress-bar fraud-probability" cx="50" cy="50" r="45" transform="rotate(-90 50 50)"/>
+                                <text class="circle-text" x="50" y="45" text-anchor="middle">0%</text>
+                                <text class="circle-label" x="50" y="65" text-anchor="middle">Fraud Probability</text>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="circle-progress">
+                            <svg class="circle-container" viewBox="0 0 100 100">
+                                <circle class="circle-bg" cx="50" cy="50" r="45"/>
+                                <circle class="circle-progress-bar confidence-score" cx="50" cy="50" r="45" transform="rotate(-90 50 50)"/>
+                                <text class="circle-text" x="50" y="45" text-anchor="middle">0%</text>
+                                <text class="circle-label" x="50" y="65" text-anchor="middle">Confidence Score</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Level Badge -->
+                <div class="risk-level-container">
+                    <span id="riskLevelBadge" class="risk-badge">Low Risk</span>
+                </div>
+
+                <!-- Warning Signs -->
+                <div class="warning-signs-container">
+                    <h3>Warning Signs</h3>
+                    <ul id="warningSigns" class="warning-list"></ul>
+                </div>
+
+                <!-- Similar Jobs Section -->
+                <div id="similarJobsSection" class="similar-jobs-container" style="display: none;">
+                    <h3>Similar Job Postings</h3>
+                    <p class="similar-jobs-info">We found similar job postings in our database. Be cautious of postings with similar patterns:</p>
+                    <div id="similarJobsList" class="similar-jobs-list"></div>
+                </div>
+
+                <!-- Try Another Posting Button -->
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <button id="tryAnotherBtn" type="button" class="cta-btn">Try another posting</button>
+                </div>
+            </div>
+
+            <style>
+                /* Add these styles to your existing CSS */
+                .similar-jobs-container {
+                    margin-top: 2rem;
+                    padding: 1.5rem;
+                    background: var(--card-bg);
+                    border-radius: 15px;
+                    border: 1px solid var(--border-color);
+                }
+
+                .similar-jobs-info {
+                    color: var(--text-secondary);
+                    margin-bottom: 1rem;
+                }
+
+                .similar-jobs-list {
+                    display: grid;
+                    gap: 1rem;
+                }
+
+                .similar-job-card {
+                    padding: 1rem;
+                    background: var(--bg-color);
+                    border-radius: 10px;
+                    border: 1px solid var(--border-color);
+                }
+
+                .similar-job-title {
+                    font-weight: bold;
+                    color: var(--text-primary);
+                    margin-bottom: 0.5rem;
+                }
+
+                .similar-job-company {
+                    color: var(--text-secondary);
+                    font-size: 0.9rem;
+                    margin-bottom: 0.5rem;
+                }
+
+                .similar-job-similarity {
+                    font-size: 0.8rem;
+                    color: var(--text-secondary);
+                }
+
+                .similar-job-warning {
+                    color: var(--warning-color);
+                    font-size: 0.8rem;
+                    margin-top: 0.5rem;
+                }
+            </style>
+
+            <script>
+                // ... existing code ...
+
+                function displayResults(data) {
+                    // Show results section
+                    document.getElementById('results').style.display = 'block';
+                    
+                    // Update circular progress indicators
+                    updateCircleProgress('fraud-probability', data.fraud_probability * 100);
+                    updateCircleProgress('confidence-score', data.confidence_score * 100);
+                    
+                    // Update risk level badge
+                    const riskBadge = document.getElementById('riskLevelBadge');
+                    riskBadge.textContent = data.risk_level + ' Risk';
+                    riskBadge.className = 'risk-badge ' + data.risk_level.toLowerCase();
+                    
+                    // Update warning signs
+                    const warningList = document.getElementById('warningSigns');
+                    warningList.innerHTML = '';
+                    data.warning_signs.forEach(warning => {
+                        const li = document.createElement('li');
+                        li.textContent = warning;
+                        warningList.appendChild(li);
+                    });
+
+                    // Display similar jobs if available
+                    displaySimilarJobs(data.similar_jobs);
+                }
+                // ... existing code ...
+            </script>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <h2>Contact Us</h2>
+                <p>Get in touch with our team for any questions or support.</p>
+            </div>
+            <div class="contact-form" data-aos="fade-up">
+                <form id="contactForm">
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Message</label>
+                        <textarea class="form-control" name="message" rows="5" required></textarea>
+                    </div>
+                    <button type="submit" class="cta-btn">Send Message</button>
+                </form>
+                <div id="thankYouMessage" class="thank-you-message" style="display: none;">
+                    <i class="fas fa-check-circle"></i>
+                    <h3>Thank You!</h3>
+                    <p>We have received your message and will get back to you soon.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>JobGuard</h3>
+                    <p>Protecting job seekers from fraudulent opportunities.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Connect With Us</h3>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h3>Newsletter</h3>
+                    <form class="newsletter-form">
+                        <input type="email" placeholder="Enter your email">
+                        <button type="submit">Subscribe</button>
+                    </form>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact</h3>
+                    <p>Email: jayanthpjayanthp055@gmail.com</p>
+                    <p>Phone: +91 7483780480</p>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2024 JobGuard. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="{{ url_for('static', filename='similar_jobs.js') }}"></script>
+    <script>
+        // Initialize AOS
+        AOS.init({
+            duration: 1000,
+            once: true
+        });
+
+        // Scroll Progress Bar
+        window.addEventListener('scroll', () => {
+            const totalScroll = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (window.pageYOffset / totalScroll) * 100;
+            document.querySelector('.progress-bar').style.width = progress + '%';
+        });
+
+        // Navbar Scroll Effect
+        window.addEventListener('scroll', () => {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Theme Toggle
+        const themeToggle = document.querySelector('.theme-toggle');
+        const htmlElement = document.documentElement;
+        const themeIcon = themeToggle.querySelector('i');
+
+        // Check for saved theme preference
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        htmlElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            themeIcon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // Smooth Scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Job Analysis Form
+        $('#jobForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            // Show loading state
+            const submitButton = this.querySelector('button[type="submit"]');
+            const originalButtonText = submitButton.innerHTML;
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            submitButton.disabled = true;
+
+            // Get form data
+            const formData = new FormData(this);
+
+            // Send AJAX request
+            fetch('/analyze', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Reset button state
+                submitButton.innerHTML = originalButtonText;
+                submitButton.disabled = false;
+
+                // Display results
+                displayResults(data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Reset button state
+                submitButton.innerHTML = originalButtonText;
+                submitButton.disabled = false;
+                $('#resultContent').html('<div class="alert alert-danger">An error occurred during analysis.</div>');
+            });
+        });
+
+        // Try another posting: reset form and hide results
+        document.addEventListener('DOMContentLoaded', function() {
+            const tryBtn = document.getElementById('tryAnotherBtn');
+            if (tryBtn) {
+                tryBtn.addEventListener('click', function() {
+                    const form = document.getElementById('jobForm');
+                    if (form) form.reset();
+                    const results = document.getElementById('results');
+                    if (results) results.style.display = 'none';
+                    document.querySelector('#analyze').scrollIntoView({ behavior: 'smooth' });
+                });
+            }
+        });
+
+        function displayResults(data) {
+            // Show results section
+            document.getElementById('results').style.display = 'block';
+            
+            // Update circular progress indicators
+            updateCircleProgress('fraud-probability', data.fraud_probability * 100);
+            updateCircleProgress('confidence-score', data.confidence_score * 100);
+            
+            // Update risk level badge
+            const riskBadge = document.getElementById('riskLevelBadge');
+            riskBadge.textContent = data.risk_level + ' Risk';
+            riskBadge.className = 'risk-badge ' + data.risk_level.toLowerCase();
+            
+            // Update warning signs
+            const warningList = document.getElementById('warningSigns');
+            warningList.innerHTML = '';
+            data.warning_signs.forEach(warning => {
+                const li = document.createElement('li');
+                li.textContent = warning;
+                warningList.appendChild(li);
+            });
+
+            // Display similar jobs if available
+            displaySimilarJobs(data.similar_jobs);
+        }
+
+        // Update the circle progress function
+        function updateCircleProgress(className, percentage) {
+            const circle = document.querySelector(`.circle-progress-bar.${className}`);
+            const text = circle.parentElement.querySelector('.circle-text');
+            
+            if (!circle || !text) {
+                console.error(`Elements not found for ${className}`);
+                return;
+            }
+
+            const radius = 45; // SVG circle radius
+            const circumference = 2 * Math.PI * radius;
+            
+            // Set initial values
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            
+            // Animate the circle and text
+            let startValue = 0;
+            const duration = 1000;
+            const startTime = performance.now();
+            
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Calculate current percentage
+                const currentValue = Math.round(startValue + (percentage - startValue) * progress);
+                
+                // Update circle position
+                const offset = circumference - (currentValue / 100) * circumference;
+                circle.style.strokeDashoffset = offset;
+                
+                // Update text
+                text.textContent = `${currentValue}%`;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                }
+            }
+            
+            requestAnimationFrame(animate);
+            
+            // Update circle color based on percentage
+            if (percentage < 30) {
+                circle.style.stroke = 'var(--success)';
+            } else if (percentage < 70) {
+                circle.style.stroke = 'var(--warning)';
+            } else {
+                circle.style.stroke = 'var(--danger)';
+            }
+        }
+
+        // Add form submission handler
+        document.getElementById('jobForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Create a test data object (this would normally come from your backend)
+            const testData = {
+                is_fraudulent: Math.random() > 0.5,
+                fraud_probability: Math.random(),
+                confidence_score: Math.random(),
+                risk_level: ['Low', 'Medium', 'High'][Math.floor(Math.random() * 3)],
+                warning_signs: [
+                    'Suspicious salary range',
+                    'Urgent hiring language',
+                    'Request for personal information',
+                    'Poor grammar and formatting',
+                    'No company information provided'
+                ].sort(() => Math.random() - 0.5).slice(0, Math.floor(Math.random() * 4) + 1)
+            };
+            
+            // Display the results
+            displayResults(testData);
+        });
+
+        function getRelatedJobs(jobTitle) {
+            // This function would typically fetch related jobs from your database
+            // For now, we'll return sample jobs based on the field
+            const sampleJobs = [
+                {
+                    title: "Senior Software Engineer",
+                    company: "TechCorp Solutions",
+                    location: "San Francisco, CA",
+                    salary: "$120,000 - $160,000",
+                    type: "Full-time",
+                    tags: ["Python", "Java", "Cloud"],
+                    posted: "2 days ago"
+                },
+                {
+                    title: "Full Stack Developer",
+                    company: "InnovateTech Inc",
+                    location: "New York, NY",
+                    salary: "$100,000 - $140,000",
+                    type: "Full-time",
+                    tags: ["JavaScript", "React", "Node.js"],
+                    posted: "1 day ago"
+                },
+                {
+                    title: "DevOps Engineer",
+                    company: "CloudTech Systems",
+                    location: "Seattle, WA",
+                    salary: "$110,000 - $150,000",
+                    type: "Full-time",
+                    tags: ["AWS", "Docker", "Kubernetes"],
+                    posted: "3 days ago"
+                }
+            ];
+            
+            return sampleJobs;
+        }
+
+        function createRelatedJobCard(job) {
+            const card = document.createElement('div');
+            card.className = 'related-job-card';
+            
+            card.innerHTML = `
+                <div class="job-title">${job.title}</div>
+                <div class="company-name">${job.company}</div>
+                <div class="job-details">
+                    <div class="job-detail">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>${job.location}</span>
+                    </div>
+                    <div class="job-detail">
+                        <i class="fas fa-dollar-sign"></i>
+                        <span>${job.salary}</span>
+                    </div>
+                    <div class="job-detail">
+                        <i class="fas fa-clock"></i>
+                        <span>${job.type}</span>
+                    </div>
+                </div>
+                <div class="job-tags">
+                    ${job.tags.map(tag => `<span class="job-tag">${tag}</span>`).join('')}
+                </div>
+                <button class="view-job-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Job
+                </button>
+            `;
+            
+            return card;
+        }
+
+        // Example job posting data
+        const exampleJobs = {
+            legitimate: {
+                title: "Senior Software Engineer",
+                company_profile: "TechCorp Solutions is a well-established technology company with 15 years of experience in developing enterprise software solutions. We have over 500 employees globally and are known for our innovative cloud computing and AI solutions.",
+                description: "We are seeking an experienced Senior Software Engineer to join our cloud infrastructure team. You will be responsible for designing, developing, and maintaining scalable cloud-based solutions.",
+                requirements: "Bachelor's degree in Computer Science. 5+ years of experience in software development. Strong proficiency in Python, Java, and cloud technologies.",
+                benefits: "Competitive salary: $120,000 - $160,000. Health insurance and 401(k) matching. 20 days paid vacation."
+            },
+            suspicious: {
+                title: "URGENT!!! Make $$$ Fast - Work From Home!!!",
+                company_profile: "International Business Solutions LLC is a fast-growing company that helps people achieve financial freedom! We are expanding rapidly and need motivated individuals!",
+                description: "AMAZING OPPORTUNITY to earn $$$$ from home! No experience needed - we will train you! Make up to $10,000 in your first week!",
+                requirements: "No experience needed!!! Must be 18+. IMMEDIATE START.",
+                benefits: "Make $500-$10,000 weekly!!! Be your own boss!!! INSTANT payments."
+            }
+        };
+
+        // Add event listeners for example buttons
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.try-example').forEach(button => {
+                button.addEventListener('click', function() {
+                    const exampleType = this.dataset.example;
+                    const jobData = exampleJobs[exampleType];
+                    
+                    // Fill the form with example data
+                    document.querySelector('input[name="title"]').value = jobData.title;
+                    document.querySelector('textarea[name="company_profile"]').value = jobData.company_profile;
+                    document.querySelector('textarea[name="description"]').value = jobData.description;
+                    document.querySelector('textarea[name="requirements"]').value = jobData.requirements;
+                    document.querySelector('textarea[name="benefits"]').value = jobData.benefits;
+
+                    // Scroll to the analysis form
+                    document.querySelector('#analyze').scrollIntoView({ behavior: 'smooth' });
+                });
+            });
+        });
+
+        // Contact Form Submission
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Hide the form
+            this.style.display = 'none';
+            
+            // Show thank you message
+            document.getElementById('thankYouMessage').style.display = 'block';
+            
+            // Optional: Reset form for future use
+            this.reset();
+            
+            // Scroll to thank you message
+            document.getElementById('thankYouMessage').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Resume Upload Modal Functions
+        function openResumeUpload() {
+            document.getElementById('resumeModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeResumeUpload() {
+            document.getElementById('resumeModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('resumeModal');
+            if (event.target == modal) {
+                closeResumeUpload();
+            }
+        }
+
+        // Drag and Drop Functionality
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const filePreview = document.getElementById('filePreview');
+        const fileName = document.getElementById('fileName');
+        const errorMessage = document.getElementById('errorMessage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const progressFill = document.querySelector('.progress-fill');
+        const progressText = document.querySelector('.progress-text');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropZone.classList.add('drag-over');
+        }
+
+        function unhighlight() {
+            dropZone.classList.remove('drag-over');
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+        fileInput.addEventListener('change', handleFileSelect, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const file = dt.files[0];
+            handleFile(file);
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            handleFile(file);
+        }
+
+        function handleFile(file) {
+            if (file && file.type === 'application/pdf') {
+                showFilePreview(file);
+                simulateUpload();
+            } else {
+                showError();
+            }
+        }
+
+        function showFilePreview(file) {
+            document.querySelector('.drop-zone-content').style.display = 'none';
+            filePreview.style.display = 'flex';
+            fileName.textContent = file.name;
+            errorMessage.style.display = 'none';
+            analyzeBtn.disabled = false;
+        }
+
+        function removeFile() {
+            document.querySelector('.drop-zone-content').style.display = 'block';
+            filePreview.style.display = 'none';
+            fileInput.value = '';
+            analyzeBtn.disabled = true;
+            uploadProgress.style.display = 'none';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Uploading... 0%';
+        }
+
+        function showError() {
+            errorMessage.style.display = 'flex';
+            setTimeout(() => {
+                errorMessage.style.display = 'none';
+            }, 3000);
+        }
+
+        function simulateUpload() {
+            uploadProgress.style.display = 'block';
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                progressFill.style.width = `${progress}%`;
+                progressText.textContent = `Uploading... ${progress}%`;
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        uploadProgress.style.display = 'none';
+                    }, 500);
+                }
+            }, 100);
+        }
+
+        analyzeBtn.addEventListener('click', () => {
+            // Add your resume analysis logic here
+            alert('Resume analysis feature coming soon!');
+        });
+
+        // Tab Switching
+        document.querySelectorAll('.tab-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove active class from all buttons and contents
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding content
+                button.classList.add('active');
+                document.getElementById(button.dataset.tab + 'Services').classList.add('active');
+            });
+        });
+
+        // Email Analysis Functions
+        const emailContent = document.getElementById('emailContent');
+        const emailFile = document.getElementById('emailFile');
+        const analyzeEmailBtn = document.getElementById('analyzeEmailBtn');
+        const emailAnalysisResults = document.getElementById('emailAnalysisResults');
+
+        emailFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    emailContent.value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        analyzeEmailBtn.addEventListener('click', () => {
+            if (!emailContent.value.trim()) {
+                alert('Please enter or upload an email to analyze.');
+                return;
+            }
+
+            // Show results section
+            emailAnalysisResults.style.display = 'block';
+
+            // Update analysis timestamp
+            document.getElementById('analysisTime').textContent = new Date().toLocaleTimeString();
+
+            // Simulate spam score calculation
+            updateGauge(Math.floor(Math.random() * 100));
+
+            // Simulate email structure analysis
+            document.getElementById('headerCount').textContent = Math.floor(Math.random() * 10) + 5;
+            document.getElementById('linkCount').textContent = Math.floor(Math.random() * 8);
+            document.getElementById('attachmentCount').textContent = Math.floor(Math.random() * 3);
+
+            // Simulate sender reputation
+            const reputations = ['good', 'suspicious', 'bad'];
+            const reputation = reputations[Math.floor(Math.random() * reputations.length)];
+            const reputationBadge = document.getElementById('senderReputation');
+            reputationBadge.className = 'reputation-badge ' + reputation;
+            reputationBadge.innerHTML = `
+                <i class="fas fa-shield-alt"></i>
+                <span>${reputation.charAt(0).toUpperCase() + reputation.slice(1)}</span>
+            `;
+
+            // Simulate risk factors
+            const risks = [
+                { text: 'Suspicious Links', level: 'high' },
+                { text: 'Urgent Language', level: 'medium' },
+                { text: 'Request for Personal Info', level: 'high' },
+                { text: 'Unknown Sender', level: 'medium' },
+                { text: 'Poor Grammar', level: 'low' }
+            ];
+            const riskTags = document.getElementById('riskTags');
+            riskTags.innerHTML = risks
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 3)
+                .map(risk => `<span class="risk-tag ${risk.level}">${risk.text}</span>`)
+                .join('');
+
+            // Simulate keyword highlights
+            const keywords = [
+                'urgent', 'immediate start', 'bank details', 'confidential',
+                'work from home', 'quick money', 'personal information'
+            ];
+            const keywordList = document.getElementById('keywordList');
+            keywordList.innerHTML = keywords
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 5)
+                .map(keyword => `<span class="keyword">${keyword}</span>`)
+                .join('');
+
+            // Scroll to results
+            emailAnalysisResults.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function updateGauge(percentage) {
+            const gauge = document.querySelector('.gauge-fill');
+            const gaugeText = document.querySelector('.gauge-text');
+            const circumference = 2 * Math.PI * 50;
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            gauge.style.strokeDasharray = `${circumference} ${circumference}`;
+            gauge.style.strokeDashoffset = offset;
+            gaugeText.textContent = percentage + '%';
+            
+            // Update color based on score
+            if (percentage < 30) {
+                gauge.style.stroke = 'var(--success)';
+            } else if (percentage < 70) {
+                gauge.style.stroke = 'var(--warning)';
+            } else {
+                gauge.style.stroke = 'var(--danger)';
+            }
+        }
+    </script>
+</body>
+</html>

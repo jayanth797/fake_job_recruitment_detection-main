@@ -1,0 +1,23 @@
+monitoring:
+  predictions_csv: metrics/predictions_latest.csv   # recent predictions with columns: probability[,label]
+  training_scores_csv: metrics/training_scores.csv   # baseline prob. from training
+  precision_topk: 0.05
+  calibration_plot: metrics/calibration_latest.png
+  monitor_log: metrics/monitor_log.csv
+  schedule: weekly
+
+alerts:
+  slack_webhook: ""
+  email_to: ""
+
+drift:
+  psi_threshold: 0.25
+  psi_bins: 10
+  ks_p_threshold: 0.01
+
+retrain:
+  csv: final_jobs.csv
+  models: ["xgb"]
+  optuna: false
+
+

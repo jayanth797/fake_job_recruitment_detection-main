@@ -1,0 +1,21 @@
+Model Benchmark Report
+=======================
+
+Model: TFIDF + LogisticRegression
+  accuracy: 0.952
+  precision: 0.512
+  recall: 0.860
+  f1: 0.642
+  roc_auc: 0.975
+  latency_ms_per_sample_proba: 1.19
+  latency_ms_per_sample_pred: 0.00
+
+Model: TFIDF + BERT + XGBoost (deployed)
+  accuracy: 0.980
+  precision: 1.000
+  recall: 0.667
+  f1: 0.800
+  roc_auc: 0.986
+  latency_ms_per_sample_proba: 74.19
+  latency_ms_per_sample_pred: 0.00
+

@@ -1,0 +1,43 @@
+# Ignore virtual environments
+venv/
+.venv/
+
+# Ignore data and model directories (too large)
+data/
+models/
+artifacts/
+logs/
+Notebook/
+
+# Ignore build or cache directories
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.tmp
+
+# Ignore large binary or model files
+*.npy
+*.joblib
+*.csv
+*.dll
+*.lib
+*.h5
+*.pkl
+
+# Ignore local config or system files
+*.env
+*.DS_Store
+Thumbs.db
+
+# Ignore reports or generated files
+reports/
+*.pdf
+*.pptx
+*.docx
+*.ipynb_checkpoints/
+
+# Ignore backup or misc files
+~$*
+*.bak

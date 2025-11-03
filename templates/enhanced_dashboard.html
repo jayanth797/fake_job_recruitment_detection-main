@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Enhanced Fake Job Detection System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/lux/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: radial-gradient(1200px 600px at 10% 0%, #f6f9ff 0%, #ffffff 40%, #ffffff 100%); font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+        .risk-critical { background-color: #dc3545; color: white; }
+        .risk-high { background-color: #fd7e14; color: white; }
+        .risk-medium { background-color: #ffc107; color: black; }
+        .risk-low { background-color: #28a745; color: white; }
+        .risk-very-low { background-color: #17a2b8; color: white; }
+        
+        .domain-official { color: #28a745; }
+        .domain-suspicious { color: #dc3545; }
+        .domain-unverified { color: #ffc107; }
+        
+        .dns-resolved { color: #28a745; font-weight: bold; }
+        .dns-no-resolution { color: #dc3545; font-weight: bold; }
+        .dns-error { color: #ffc107; font-weight: bold; }
+        .dns-timeout { color: #6c757d; font-weight: bold; }
+        .dns-unknown { color: #6c757d; font-weight: bold; }
+        
+        .ssl-valid { color: #28a745; font-weight: bold; }
+        .ssl-invalid { color: #dc3545; font-weight: bold; }
+        .ssl-error { color: #ffc107; font-weight: bold; }
+        .ssl-timeout { color: #6c757d; font-weight: bold; }
+        .ssl-unknown { color: #6c757d; font-weight: bold; }
+        
+        .stats-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(118,75,162,0.25); }
+        .stats-card h3 { font-weight: 700; }
+        
+        .review-item { border-left: 4px solid #0d6efd; padding: 15px; margin-bottom: 12px; background-color: #f8faff; border-radius: 10px; box-shadow: 0 4px 16px rgba(13,110,253,0.08); }
+        
+        .priority-high { border-left-color: #dc3545; }
+        .priority-medium { border-left-color: #ffc107; }
+        .priority-low { border-left-color: #28a745; }
+
+        /* Hero banner */
+        .hero {
+            background: linear-gradient(rgba(20,20,40,0.6), rgba(20,20,40,0.6)), url('https://images.unsplash.com/photo-1551281044-8c5f99bc4a22?q=80&w=1600&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            color: #fff;
+            padding: 48px 0;
+            margin-bottom: 24px;
+        }
+        .hero h1 { font-weight: 700; }
+        .hero p { opacity: 0.95; }
+
+        /* Illustration panel */
+        .illustration {
+            background: linear-gradient(135deg, #f6f9ff 0%, #eef2ff 100%);
+            border: 1px solid #e6ecff;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 8px 22px rgba(102,126,234,0.15);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> Enhanced Fake Job Detection
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">Analytics</a>
+                <a class="nav-link" href="/review-queue">Review Queue</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Banner -->
+    <section class="hero">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="mb-2"><i class="fas fa-shield-alt"></i> Enhanced Fake Job Detection</h1>
+                    <p class="mb-0">Real-time ML + domain intelligence with human-in-the-loop review.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                    <span class="badge bg-light text-dark me-2"><i class="fas fa-bolt"></i> Live</span>
+                    <span class="badge bg-success"><i class="fas fa-robot"></i> Calibrated</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mt-4">
+        <!-- Statistics Overview -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ stats.total_predictions or 0 }}</h3>
+                    <p class="mb-0">Total Predictions (7d)</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ "%.1f"|format((stats.fraud_rate or 0) * 100) }}%</h3>
+                    <p class="mb-0">Fraud Rate</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ "%.1f"|format(stats.avg_confidence or 0) }}</h3>
+                    <p class="mb-0">Avg Confidence</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h3>{{ stats.review_queue_size or 0 }}</h3>
+                    <p class="mb-0">Pending Reviews</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Job Analysis Form -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-search"></i> Analyze Job Posting</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="jobAnalysisForm">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="title" class="form-label">Job Title *</label>
+                                        <input type="text" class="form-control" id="title" name="title" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="company" class="form-label">Company *</label>
+                                        <input type="text" class="form-control" id="company" name="company" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="location" class="form-label">Location</label>
+                                        <input type="text" class="form-control" id="location" name="location">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="job_link" class="form-label">Job Link</label>
+                                        <input type="url" class="form-control" id="job_link" name="job_link">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Job Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="requirements" class="form-label">Requirements</label>
+                                        <textarea class="form-control" id="requirements" name="requirements" rows="2"></textarea>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="benefits" class="form-label">Benefits</label>
+                                        <textarea class="form-control" id="benefits" name="benefits" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="company_profile" class="form-label">Company Profile</label>
+                                <textarea class="form-control" id="company_profile" name="company_profile" rows="2"></textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Analyze Job
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Analysis Results -->
+                <div id="analysisResults" class="card mt-4" style="display: none;">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line"></i> Analysis Results</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="resultsContent"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Review Queue Sidebar -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-clock"></i> Recent Review List</h5>
+                        <a href="/review-queue" class="btn btn-sm btn-outline-primary float-end">View All</a>
+                    </div>
+                    <div class="card-body">
+                        {% if review_queue and review_queue|length > 0 %}
+                            {% for review in review_queue[:5] %}
+                            <div class="review-item priority-{{ review.priority|lower }}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>{{ review.title[:50] }}{% if review.title and review.title|length > 50 %}...{% endif %}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ review.company }}</small>
+                                    </div>
+                                    <span class="badge bg-{{ 'danger' if review.priority == 'HIGH' else 'warning' if review.priority == 'MEDIUM' else 'success' }}">
+                                        {{ review.priority }}
+                                    </span>
+                                </div>
+                                <div class="mt-2">
+                                    <small>
+                                        Fraud: {{ "%.1f"|format((review.fraud_probability or 0) * 100) }}% | 
+                                        Risk: {{ review.risk_score or 0 }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted text-center">No pending reviews</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="illustration mt-3">
+                    <div class="d-flex align-items-center mb-2">
+                        <img alt="analysis" src="https://images.unsplash.com/photo-1556157382-97eda2d62296?q=80&w=800&auto=format&fit=crop" class="img-fluid rounded" style="max-height: 140px; object-fit: cover;">
+                    </div>
+                    <small class="text-muted d-block">Visualized risk and review workflow</small>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h6><i class="fas fa-chart-pie"></i> Risk Distribution</h6>
+                    </div>
+                    <div class="card-body">
+                        {% if stats.risk_distribution %}
+                            {% for risk_level, count in stats.risk_distribution.items() %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge risk-{{ risk_level.lower().replace(' ', '-') }}">{{ risk_level }}</span>
+                                <span>{{ count }}</span>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted text-center">No data available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Cache busting timestamp: {{ timestamp }}
+        console.log('Page loaded at:', new Date().toISOString());
+        
+        document.getElementById('jobAnalysisForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            
+            try {
+                // Client-side validation
+                const title = (formData.get('title') || '').trim();
+                const description = (formData.get('description') || '').trim();
+                let jobLink = (formData.get('job_link') || '').trim();
+
+                const errors = [];
+                // Allow either Title or Description (one is sufficient)
+                if (!(title.length >= 3 || description.length >= 10)) {
+                    errors.push('Provide either a Title (>=3 chars) or a Description (>=10 chars)');
+                }
+                // Auto-add https:// if missing
+                if (jobLink && !/^https?:\/\//i.test(jobLink)) {
+                    console.log('Auto-adding https:// to jobLink:', jobLink);
+                    jobLink = 'https://' + jobLink;
+                    // Update the formData with the corrected URL
+                    formData.set('job_link', jobLink);
+                    console.log('Updated jobLink to:', jobLink);
+                }
+                
+                console.log('Final validation - jobLink:', jobLink);
+                console.log('Final validation - title:', title);
+                console.log('Final validation - description:', description);
+
+                if (errors.length) {
+                    alert('Please fix: ' + errors.join(' | '));
+                    return;
+                }
+
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResults(result);
+                    document.getElementById('analysisResults').style.display = 'block';
+                } else {
+                    alert('Analysis failed: ' + result.error);
+                }
+                
+            } catch (error) {
+                alert('Error during analysis: ' + error.message);
+            } finally {
+                // Reset button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+
+        function displayResults(result) {
+            const prediction = result.prediction;
+            const logging = result.logging;
+            
+            const resultsContent = document.getElementById('resultsContent');
+            
+            const riskClass = `risk-${(prediction.risk_level || 'unknown').toLowerCase().replace(' ', '-')}`;
+            const domainClass = `domain-${(prediction.domain_legitimacy || 'unknown').toLowerCase()}`;
+            
+            resultsContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert ${prediction.predicted_label === 'FAKE' ? 'alert-danger' : 'alert-success'}">
+                            <h6><i class="fas fa-flag"></i> Prediction</h6>
+                            <strong>${prediction.predicted_label}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-clock"></i> Processing Time</h6>
+                            <strong>${result.processing_time_ms.toFixed(2)} ms</strong>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h4 class="text-danger">${(prediction.fraud_probability * 100).toFixed(1)}%</h4>
+                                <p class="mb-0">Fraud Probability</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h4 class="text-primary">${(prediction.confidence_score * 100).toFixed(1)}%</h4>
+                                <p class="mb-0">Confidence Score</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h4 class="${riskClass.includes('critical') || riskClass.includes('high') ? 'text-danger' : 'text-success'}">${prediction.risk_score}</h4>
+                                <p class="mb-0">Risk Score</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-globe"></i> Domain Analysis</h6>
+                        ${prediction.job_link_verification && prediction.job_link_verification.domain_verification ? `
+                        <p>
+                            <strong>Status:</strong> 
+                            <span class="badge ${prediction.job_link_verification.domain_verification.status === 'OFFICIAL ✅' ? 'bg-success' : 
+                                prediction.job_link_verification.domain_verification.status === 'UNVERIFIED ❓' ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.job_link_verification.domain_verification.status}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>DNS Resolves:</strong> 
+                            <span class="badge ${prediction.job_link_verification.domain_verification.dns_resolves ? 'bg-success' : 'bg-danger'}">
+                                ${prediction.job_link_verification.domain_verification.dns_resolves ? '✅ YES' : '❌ NO'}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>SSL Valid:</strong> 
+                            <span class="badge ${prediction.job_link_verification.domain_verification.ssl_valid ? 'bg-success' : 'bg-danger'}">
+                                ${prediction.job_link_verification.domain_verification.ssl_valid ? '✅ YES' : '❌ NO'}
+                            </span>
+                        </p>
+                        ` : `
+                        <p>
+                            <strong>Legitimacy:</strong> 
+                            <span class="${domainClass}">${prediction.domain_legitimacy}</span>
+                        </p>
+                        <p>
+                            <strong>Trust Score:</strong> 
+                            ${prediction.domain_trust_score ? prediction.domain_trust_score.toFixed(1) : 'N/A'}
+                        </p>
+                        <p>
+                            <strong>DNS Status:</strong> 
+                            <span class="dns-${(prediction.dns_status || 'unknown').toLowerCase()}">${prediction.dns_status || 'UNKNOWN'}</span>
+                        </p>
+                        <p>
+                            <strong>SSL Status:</strong> 
+                            <span class="ssl-${(prediction.ssl_status || 'unknown').toLowerCase()}">${prediction.ssl_status || 'UNKNOWN'}</span>
+                        </p>
+                        `}
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-building"></i> Company Verification</h6>
+                        <p>
+                            <strong>Company:</strong> 
+                            <span class="text-primary">${prediction.company_verification ? prediction.company_verification.company_name : 'Unknown'}</span>
+                        </p>
+                        <p>
+                            <strong>Status:</strong> 
+                            <span class="badge ${prediction.company_verification && prediction.company_verification.verification_status === 'VERIFIED' ? 'bg-success' : 
+                                prediction.company_verification && prediction.company_verification.verification_status === 'PARTIAL' ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.company_verification ? prediction.company_verification.verification_status : 'UNKNOWN'}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>Confidence:</strong> 
+                            <span class="badge ${prediction.company_verification && prediction.company_verification.confidence_score >= 0.75 ? 'bg-success' : 
+                                prediction.company_verification && prediction.company_verification.confidence_score >= 0.25 ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.company_verification ? (prediction.company_verification.confidence_score * 100).toFixed(1) + '%' : '0%'}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>Verification Method:</strong> 
+                            <span class="badge ${prediction.company_verification && prediction.company_verification.real_world_verification === 'MAJOR_COMPANY_WHITELIST' ? 'bg-success' : 
+                                prediction.company_verification && prediction.company_verification.real_world_verification === 'REAL_WORLD_CHECKED' ? 'bg-info' : 'bg-warning'}">
+                                ${prediction.company_verification && prediction.company_verification.real_world_verification ? prediction.company_verification.real_world_verification.replace('_', ' ') : 'UNKNOWN'}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-briefcase"></i> Job Title Verification</h6>
+                        <p>
+                            <strong>Job Title:</strong> 
+                            <span class="text-primary">${prediction.job_title_verification ? prediction.job_title_verification.job_title : 'Unknown'}</span>
+                        </p>
+                        <p>
+                            <strong>Status:</strong> 
+                            <span class="badge ${prediction.job_title_verification && prediction.job_title_verification.verification_status === 'VERIFIED' ? 'bg-success' : 
+                                prediction.job_title_verification && prediction.job_title_verification.verification_status === 'PARTIAL' ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.job_title_verification ? prediction.job_title_verification.verification_status : 'UNKNOWN'}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>Confidence:</strong> 
+                            <span class="badge ${prediction.job_title_verification && prediction.job_title_verification.confidence_score >= 0.75 ? 'bg-success' : 
+                                prediction.job_title_verification && prediction.job_title_verification.confidence_score >= 0.25 ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.job_title_verification ? (prediction.job_title_verification.confidence_score * 100).toFixed(1) + '%' : '0%'}
+                            </span>
+                        </p>
+                        <p>
+                            <strong>Platforms Found:</strong> 
+                            <span class="badge ${prediction.job_title_verification && prediction.job_title_verification.platforms_found > 0 ? 'bg-success' : 'bg-danger'}">
+                                ${prediction.job_title_verification ? prediction.job_title_verification.platforms_found : 0}/${prediction.job_title_verification ? prediction.job_title_verification.total_platforms : 0}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-exclamation-triangle"></i> Risk Assessment</h6>
+                        <p>
+                            <strong>Risk Level:</strong> 
+                            <span class="badge ${riskClass}">${prediction.risk_level}</span>
+                        </p>
+                        <p>
+                            <strong>Review Needed:</strong> 
+                            <span class="badge ${logging.review_needed ? 'bg-warning' : 'bg-success'}">
+                                ${logging.review_needed ? 'Yes' : 'No'}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6><i class="fas fa-search"></i> Platform Verification Details</h6>
+                        <div class="row">
+                            <div class="col-md-3 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-${(prediction.company_verification && prediction.company_verification.verification_results && prediction.company_verification.verification_results['linkedin.com/company']) ? 'check-circle text-success' : 'times-circle text-danger'} me-2"></i>
+                                    <span class="small">LinkedIn</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-${(prediction.company_verification && prediction.company_verification.verification_results && prediction.company_verification.verification_results['indeed.com']) ? 'check-circle text-success' : 'times-circle text-danger'} me-2"></i>
+                                    <span class="small">Indeed</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-${(prediction.company_verification && prediction.company_verification.verification_results && prediction.company_verification.verification_results['naukri.com']) ? 'check-circle text-success' : 'times-circle text-danger'} me-2"></i>
+                                    <span class="small">Naukri</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-${(prediction.company_verification && prediction.company_verification.verification_results && prediction.company_verification.verification_results['glassdoor.com']) ? 'check-circle text-success' : 'times-circle text-danger'} me-2"></i>
+                                    <span class="small">Glassdoor</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="mt-2">
+                            <strong>Confidence Score:</strong> 
+                            <span class="badge ${prediction.company_verification && prediction.company_verification.confidence_score >= 0.75 ? 'bg-success' : 
+                                prediction.company_verification && prediction.company_verification.confidence_score >= 0.25 ? 'bg-warning' : 'bg-danger'}">
+                                ${(prediction.company_verification && prediction.company_verification.confidence_score ? (prediction.company_verification.confidence_score * 100).toFixed(1) : '0.0')}%
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                
+                ${prediction.job_link_verification ? `
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6><i class="fas fa-link"></i> Job Link Verification</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Job Link:</strong> 
+                                    <span class="text-primary">${prediction.job_link_verification.job_link || 'Not provided'}</span>
+                                </p>
+                                <p><strong>Domain Status:</strong> 
+                                    <span class="badge ${prediction.job_link_verification.domain_verification.status === 'OFFICIAL ✅' ? 'bg-success' : 
+                                        prediction.job_link_verification.domain_verification.status === 'UNVERIFIED ❓' ? 'bg-warning' : 'bg-danger'}">
+                                        ${prediction.job_link_verification.domain_verification.status}
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>DNS Resolves:</strong> 
+                                    <span class="badge ${prediction.job_link_verification.domain_verification.dns_resolves ? 'bg-success' : 'bg-danger'}">
+                                        ${prediction.job_link_verification.domain_verification.dns_resolves ? '✅ YES' : '❌ NO'}
+                                    </span>
+                                </p>
+                                <p><strong>SSL Valid:</strong> 
+                                    <span class="badge ${prediction.job_link_verification.domain_verification.ssl_valid ? 'bg-success' : 'bg-danger'}">
+                                        ${prediction.job_link_verification.domain_verification.ssl_valid ? '✅ YES' : '❌ NO'}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <p class="mt-2">
+                            <strong>Fraud Impact:</strong> 
+                            <span class="badge ${prediction.job_link_verification.fraud_impact === 'LOW_RISK' ? 'bg-success' : 
+                                prediction.job_link_verification.fraud_impact === 'MEDIUM_RISK' ? 'bg-warning' : 'bg-danger'}">
+                                ${prediction.job_link_verification.fraud_impact}
+                            </span>
+                        </p>
+                        <p class="mt-1">
+                            <strong>Reason:</strong> ${prediction.job_link_verification.domain_verification.reason}
+                        </p>
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${prediction.rule_flags && prediction.rule_flags.filter(f => f !== 'Model not available').length > 0 ? `
+                <div class="mt-3">
+                    <h6><i class="fas fa-flag"></i> Rule Flags</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        ${prediction.rule_flags.filter(flag => flag !== 'Model not available').map(flag => 
+                            `<span class="badge bg-warning">${flag}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${logging.review_needed ? `
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Review Required:</strong> ${logging.review_reason}
+                </div>
+                ` : ''}
+            `;
+        }
+    </script>
+</body>
+</html>

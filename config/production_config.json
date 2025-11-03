@@ -1,0 +1,34 @@
+{
+  "data": {
+    "input_path": "data/enhanced_processed_jobs.csv",
+    "output_dir": "data/",
+    "test_size": 0.15,
+    "val_size": 0.15
+  },
+  "model": {
+    "output_dir": "models/",
+    "pipeline_name": "best_pipeline.joblib",
+    "feature_info_name": "feature_info.joblib",
+    "threshold": 0.5,
+    "use_grid_search": false
+  },
+  "features": {
+    "max_tfidf_features": 30000,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 3,
+    "max_df": 0.95
+  },
+  "training": {
+    "random_state": 42,
+    "cv_folds": 3,
+    "scoring": "f1"
+  },
+  "monitoring": {
+    "log_predictions": true,
+    "save_performance_plots": true,
+    "track_feature_importance": true
+  }
+}
